@@ -1,0 +1,74 @@
+local Workspace = game:GetService("Workspace")
+local itemsFolder = Workspace:WaitForChild("Items")
+
+-- Configuration
+local MESH_ID = "rbxassetid://623102664"
+local TEXTURE_ID = "rbxassetid://623102879"
+local MESH_COLOR = Color3.fromRGB(255, 255, 255)
+
+local MESH_NAME = "CustomMeshPart"
+-- We no longer need to explicitly handle BOLT_NAME or TARGET_NAME for visibility
+
+-- Mesh Settings
+local MESH_SCALE = Vector3.new(0.0037, 0.0037, 0.0037)
+local MESH_OFFSET = Vector3.new(0.2, 0.05, 0)
+
+-- Function to handle an individual model
+local function processPythonModel(model)
+    task.wait(0.5)
+    
+    -- Finding the target to attach the mesh to
+    local rod = model:FindFirstChild("Mag", true)
+    
+    if rod and rod:IsA("BasePart") then
+        if not rod:FindFirstChild(MESH_NAME) then
+            local part = Instance.new("Part")
+            part.Name = MESH_NAME
+            part.Size = Vector3.new(1, 1, 1)
+            part.Material = Enum.Material.Metal
+            part.CanCollide = false
+            part.Anchored = false
+            part.Massless = true
+            
+            local mesh = Instance.new("SpecialMesh")
+            mesh.MeshType = Enum.MeshType.FileMesh
+            mesh.MeshId = MESH_ID
+            mesh.TextureId = TEXTURE_ID
+            mesh.VertexColor = Vector3.new(MESH_COLOR.R, MESH_COLOR.G, MESH_COLOR.B)
+            
+            mesh.Scale = MESH_SCALE
+            mesh.Offset = MESH_OFFSET
+            mesh.Parent = part
+            
+            part.CFrame = rod.CFrame * CFrame.Angles(0, math.rad(90), 0)
+            part.Parent = rod
+            
+            local weld = Instance.new("WeldConstraint")
+            weld.Part0 = part
+            weld.Part1 = rod
+            weld.Parent = part
+        end
+        
+        -- Loop now hides every BasePart in the model except the new MESH_NAME
+        for _, item in pairs(model:GetDescendants()) do
+            if item:IsA("BasePart") and item.Name ~= MESH_NAME then
+                item.Transparency = 1
+                item.CanCollide = true
+            end
+        end
+    end
+end
+
+-- Event listener
+itemsFolder.ChildAdded:Connect(function(child)
+    if child.Name == "Classic M1911" then
+        processPythonModel(child)
+    end
+end)
+
+-- Initial check
+for _, child in pairs(itemsFolder:GetChildren()) do
+    if child.Name == "Classic M1911" then
+        processPythonModel(child)
+    end
+end
